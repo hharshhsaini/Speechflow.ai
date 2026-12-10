@@ -247,6 +247,46 @@
         .output-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 2rem; }
         .audio-container { background: #000; border-radius: 1.25rem; padding: 2rem; border: 1px solid var(--border); }
         audio { width: 100%; filter: invert(1); height: 40px; margin-bottom: 1.5rem; }
+        .stream-player { margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem; }
+        .stream-controls { display: flex; gap: 0.5rem; align-items: center; }
+        .stream-controls button { background: var(--bg-card); color: white; border: 1px solid var(--border); border-radius: 50%; width: 2.75rem; height: 2.75rem; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+        .stream-controls button svg { width: 1.2rem; height: 1.2rem; fill: currentColor; }
+        .stream-controls .play-btn { background: var(--accent); border-color: var(--accent); width: 3.1rem; height: 3.1rem; }
+        .stream-controls button:disabled { opacity: 0.4; cursor: default; }
+        .stream-time { margin-left: 0.35rem !important; }
+        .stream-speed { margin-left: auto; }
+        .stream-bar { cursor: pointer; height: 10px !important; }
+        .gen-row { display: flex; gap: 0.6rem; align-items: stretch; }
+        .gen-row .btn-action-large { flex: 1; }
+        .gen-cancel { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 1rem; padding: 0 1.2rem; font-weight: 700; cursor: pointer; }
+        .gen-cancel:hover { color: #f87171; border-color: #f87171; }
+        .gen-progress { height: 4px; background: var(--bg-card); border-radius: 999px; overflow: hidden; margin: 0.75rem 0 0; }
+        .gen-progress div { height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+        .stream-player { margin: 1.5rem 0 0 !important; }
+        .download-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+        .dl-btn { background: var(--bg-card); color: white; border: 1px solid var(--border); border-radius: 0.6rem; padding: 0.5rem 0.9rem; font-weight: 700; font-size: 0.85rem; text-decoration: none; cursor: pointer; }
+        .dl-btn:hover { border-color: var(--accent); }
+        .dl-btn.disabled { opacity: 0.4; pointer-events: none; }
+        .dl-hint { color: var(--text-secondary); font-size: 0.78rem; }
+        .stream-speed { display: flex; align-items: center; gap: 0.4rem; color: var(--text-secondary); font-size: 0.8rem; font-weight: 700; }
+        .stream-speed select { background: var(--bg-card); color: white; border: 1px solid var(--border); border-radius: 0.6rem; padding: 0.45rem 0.5rem; font-weight: 700; }
+        .stream-time { margin-left: auto; font-family: 'JetBrains Mono', monospace; color: var(--text-secondary); font-size: 0.85rem; }
+        .stream-bar { position: relative; height: 8px; background: var(--bg-card); border-radius: 999px; overflow: hidden; }
+        .stream-bar .buffered { position: absolute; inset: 0 auto 0 0; background: rgba(249,115,22,0.3); width: 0; transition: width .3s; }
+        .stream-bar .played { position: absolute; inset: 0 auto 0 0; background: var(--accent); width: 0; transition: width .3s; }
+        .stream-status { color: var(--text-secondary); font-size: 0.8rem; font-weight: 600; }
+        .stream-now { color: #e2e8f0; font-size: 0.95rem; line-height: 1.5; max-height: 4.5em; overflow: hidden; }
+        .voice-card.persona .quality-badge { color: var(--accent); }
+        .voice-card .delete-clone { position: absolute; bottom: 0.4rem; right: 0.45rem; width: 1.4rem; height: 1.4rem; border-radius: 50%; border: none; background: rgba(0,0,0,0.35); color: var(--text-secondary); cursor: pointer; font-size: 0.8rem; line-height: 1; opacity: 0; transition: opacity .15s; }
+        .voice-card:hover .delete-clone, .voice-card .delete-clone:focus { opacity: 1; }
+        .voice-card .delete-clone:hover { color: #f87171; }
+        .clone-toggle { margin-left: auto; background: transparent; border: 1px dashed var(--accent); color: var(--accent); border-radius: 999px; padding: 0.35rem 0.9rem; font-weight: 700; cursor: pointer; }
+        .clone-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 1rem; padding: 1.25rem; margin-bottom: 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.85rem; align-items: end; }
+        .clone-panel label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+        .clone-panel input, .clone-panel select { background: #000; color: white; border: 1px solid var(--border); border-radius: 0.6rem; padding: 0.55rem 0.7rem; font: inherit; font-size: 0.9rem; text-transform: none; letter-spacing: 0; }
+        .clone-panel .clone-hint { grid-column: 1 / -1; color: var(--text-secondary); font-size: 0.8rem; }
+        .clone-panel button { background: var(--accent); color: white; border: none; border-radius: 0.6rem; padding: 0.65rem 1rem; font-weight: 800; cursor: pointer; display: flex; gap: 0.5rem; align-items: center; justify-content: center; }
+        .clone-panel button:disabled { opacity: 0.6; cursor: default; }
 
         .tokens-panel { background: #000; border-radius: 1.25rem; padding: 1.5rem; border: 1px solid var(--border); min-height: 250px; }
         .tokens-content { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: 0.9rem; line-height: 1.6; white-space: pre-wrap; }
@@ -691,12 +731,12 @@
                 <div class="section-label">Workspace</div>
                 <div class="workspace-wrapper">
                     <div class="textarea-container">
-                        <textarea id="textInput" placeholder="Enter text or click mic to dictate live..." maxlength="5000" oninput="updateStudioStats()"></textarea>
+                        <textarea id="textInput" placeholder="Enter text or click mic to dictate live..." maxlength="100000" oninput="updateStudioStats()"></textarea>
                         <button class="floating-mic" id="micBtn" onclick="toggleSTT()">
                             <svg id="mic-svg" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
                             <rect id="stop-svg" class="hidden" x="7" y="7" width="10" height="10" fill="white" />
                         </button>
-                        <div class="char-count"><span id="char-val">0</span> / 5000</div>
+                        <div class="char-count"><span id="char-val">0</span> / 1,00,000</div>
                     </div>
                     <div id="dictation-bar" class="dictation-bar">
                         <div class="waveform"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>
@@ -720,7 +760,27 @@
                     <div class="pill" data-filter="Japanese" onclick="filterVoices('Japanese')">🇯🇵 JA</div>
                     <div class="pill" data-filter="Hindi" onclick="filterVoices('Hindi')">🇮🇳 HI</div>
                     <div class="pill" data-filter="Chinese" onclick="filterVoices('Chinese')">🇨🇳 ZH</div>
+                    <button class="clone-toggle" onclick="toggleClonePanel()">+ Clone voice</button>
                 </div>
+                <form id="clonePanel" class="clone-panel hidden" onsubmit="submitCloneVoice(event)">
+                    <label>Recording
+                        <input id="cloneFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" required>
+                    </label>
+                    <label>Voice name
+                        <input id="cloneName" type="text" maxlength="40" placeholder="e.g. Meri Awaaz" required>
+                    </label>
+                    <label>Gender
+                        <select id="cloneGender"><option value="auto">Auto-detect</option><option value="male">Male</option><option value="female">Female</option></select>
+                    </label>
+                    <label>Style
+                        <select id="cloneStyle"><option value="natural">Natural</option><option value="discourse">Discourse (slow, long pauses)</option></select>
+                    </label>
+                    <label>English accent
+                        <select id="cloneAccent"><option value="indian">Indian</option><option value="american">American</option></select>
+                    </label>
+                    <button id="cloneSubmit" type="submit"><div id="cloneSpinner" class="spinner hidden"></div><span>Create voice</span></button>
+                    <div class="clone-hint">Use 20s–2min of one person speaking clearly, without music. Only clone voices you have permission to use. Creates a Hindi and an English card.</div>
+                </form>
                 <div id="voice-scroll" class="voice-scroll-area">
                     <!-- Groups and Cards dynamically injected -->
                 </div>
@@ -730,11 +790,47 @@
                 <div class="audio-panel">
                     <div class="section-label">Output Master</div>
                     <div class="audio-container">
-                        <audio id="genAudio" controls></audio>
-                        <button id="genBtn" class="btn-action-large" onclick="generateAudio()">
-                            <div id="genSpinner" class="spinner hidden"></div>
-                            <span id="genText">Generate Master</span>
-                        </button>
+                        <div class="gen-row">
+                            <button id="genBtn" class="btn-action-large" onclick="generateAudio()">
+                                <div id="genSpinner" class="spinner hidden"></div>
+                                <span id="genText">Generate Master</span>
+                            </button>
+                            <button id="genCancelBtn" class="gen-cancel hidden" onclick="cancelGeneration()">Cancel</button>
+                            <button id="genResumeBtn" class="gen-cancel hidden" onclick="resumeGeneration()" title="Continue generating from where the audio stops">Resume</button>
+                        </div>
+                        <div class="gen-progress hidden" id="genProgress"><div id="genProgressFill"></div></div>
+                        <div class="stream-player">
+                            <div class="stream-controls">
+                                <button id="playBtn" class="play-btn" onclick="togglePlay()" disabled aria-label="Play">
+                                    <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                    <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+                                </button>
+                                <button id="stopBtn" class="stop-btn" onclick="playerStop()" disabled aria-label="Stop">
+                                    <svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+                                </button>
+                                <div id="streamTime" class="stream-time">0:00 / 0:00</div>
+                                <label class="stream-speed" title="Voice speed for the next Generate">Speed
+                                    <select id="streamSpeed" onchange="saveStreamSpeed(this.value)">
+                                        <option value="0.8">0.8x</option>
+                                        <option value="0.9">0.9x</option>
+                                        <option value="1" selected>1x</option>
+                                        <option value="1.1">1.1x</option>
+                                        <option value="1.25">1.25x</option>
+                                        <option value="1.5">1.5x</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <div class="stream-bar" id="seekBar" onclick="seekFromBar(event)" title="Click to seek">
+                                <div id="streamBuffered" class="buffered"></div><div id="streamPlayed" class="played"></div>
+                            </div>
+                            <div id="streamStatus" class="stream-status">Press Generate Master to create audio. It won't play until you press ▶.</div>
+                            <div id="streamNow" class="stream-now"></div>
+                            <div class="download-row">
+                                <a id="dlMp3" class="dl-btn disabled" aria-disabled="true">⬇ MP3</a>
+                                <a id="dlWav" class="dl-btn disabled" aria-disabled="true">⬇ WAV</a>
+                                <span id="dlHint" class="dl-hint">Download is available once generation finishes.</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="neural-panel">
@@ -929,7 +1025,7 @@
             try {
                 const res = await fetch('/voices');
                 allVoices = await res.json();
-                renderVoiceCards();
+                renderVoiceCards(currentVoiceFilter);
                 renderVoiceLab();
                 populateReaderVoiceSelect();
             } catch (err) { showToast("Failed to load voices", "error"); }
@@ -951,22 +1047,76 @@
                 
                 allVoices[lang].forEach(v => {
                     const card = document.createElement('div');
-                    card.className = `voice-card ${v.id === selectedVoiceId ? 'selected' : ''}`;
+                    card.className = `voice-card ${v.id === selectedVoiceId ? 'selected' : ''} ${v.persona ? 'persona' : ''}`;
+                    if (v.description) card.title = v.description;
                     card.onclick = () => selectVoice(v.id);
                     
-                    const initials = v.name.split(' ').map(n => n[0]).join('');
+                            const initials = v.name.replace(/\(.*\)/, '').trim().split(' ').map(n => n[0]).join('');
                     card.innerHTML = `
                         <div class="checkmark">✓</div>
-                        <div class="quality-badge">${v.quality}</div>
+                        <div class="quality-badge">${v.persona ? '✦' : v.quality}</div>
                         <div class="avatar">${initials}</div>
                         <div class="voice-name">${v.name}</div>
                         <div class="voice-meta">${v.gender}</div>
                     `;
+                    if (v.cloned) {
+                        const del = document.createElement('button');
+                        del.className = 'delete-clone';
+                        del.title = 'Delete this cloned voice';
+                        del.innerText = '✕';
+                        del.onclick = (e) => { e.stopPropagation(); deleteClonedVoice(v.id, v.name); };
+                        card.appendChild(del);
+                    }
                     row.appendChild(card);
                 });
                 group.appendChild(row);
                 container.appendChild(group);
             }
+        }
+
+        function toggleClonePanel() {
+            document.getElementById('clonePanel').classList.toggle('hidden');
+        }
+
+        async function submitCloneVoice(e) {
+            e.preventDefault();
+            const file = document.getElementById('cloneFile').files[0];
+            const name = document.getElementById('cloneName').value.trim();
+            if (!file || !name) return;
+            const btn = document.getElementById('cloneSubmit');
+            const spinner = document.getElementById('cloneSpinner');
+            btn.disabled = true; spinner.classList.remove('hidden');
+            const form = new FormData();
+            form.append('file', file);
+            form.append('name', name);
+            form.append('gender', document.getElementById('cloneGender').value);
+            form.append('style', document.getElementById('cloneStyle').value);
+            form.append('accent', document.getElementById('cloneAccent').value);
+            form.append('langs', 'hi,en');
+            try {
+                const res = await fetch('/voices/clone', {method: 'POST', body: form});
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Cloning failed');
+                await loadVoices();
+                if (data.voice_ids && data.voice_ids.length) selectVoice(data.voice_ids[0]);
+                document.getElementById('clonePanel').reset();
+                document.getElementById('clonePanel').classList.add('hidden');
+                showToast(`Voice "${data.voice.display_name}" created`, 'success');
+            } catch (err) {
+                showToast(err.message, 'error');
+            } finally {
+                btn.disabled = false; spinner.classList.add('hidden');
+            }
+        }
+
+        async function deleteClonedVoice(voiceId, label) {
+            const slug = voiceId.replace(/^clone_/, '').replace(/_(hi|en)$/, '');
+            if (!confirm(`Delete cloned voice "${label.replace(/ \(.*\)$/, '')}"? This removes both its Hindi and English cards.`)) return;
+            const res = await fetch(`/voices/clone/${encodeURIComponent(slug)}`, {method: 'DELETE'});
+            if (!res.ok) { showToast('Delete failed', 'error'); return; }
+            if (selectedVoiceId.startsWith(`clone_${slug}_`)) selectedVoiceId = 'af_heart';
+            await loadVoices();
+            showToast('Voice deleted', 'success');
         }
 
         function selectVoice(id) {
@@ -1375,50 +1525,355 @@
             updateStudioStats();
         }
 
+        // --- GENERATE (background job) + PLAYER (independent) ---
+        // Generate renders the whole text on the server. The player only plays
+        // what is already generated; Play/Pause/Stop never touch generation.
+        const gen = {job: null, chunks: [], starts: [], duration: 0, state: 'idle',
+                     progress: 0, poll: null, downloadReady: false, session: 0};
+        const player = {ctx: null, playing: false, pos: 0, epoch: 0, sources: [], segments: [],
+                        nextIdx: 0, nextOffset: 0, scheduledEnd: 0, cache: new Map(), pumping: false};
+
+        function formatClock(sec) {
+            sec = Math.max(0, Math.floor(sec || 0));
+            const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+            return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+        }
+        function setStreamStatus(msg) { document.getElementById('streamStatus').innerText = msg; }
+
+        function saveStreamSpeed(value) {
+            try { localStorage.setItem('streamSpeed', value); } catch (e) {}
+            if (gen.job) showToast('Speed applies from the next Generate', 'info');
+        }
+        function getStreamSpeed() { return parseFloat(document.getElementById('streamSpeed').value) || 1; }
+        try {
+            const saved = localStorage.getItem('streamSpeed');
+            if (saved) document.addEventListener('DOMContentLoaded', () => {
+                const sel = document.getElementById('streamSpeed');
+                if ([...sel.options].some(o => o.value === saved)) sel.value = saved;
+            });
+        } catch (e) {}
+
+        const isGenerating = () => gen.state === 'running' || gen.state === 'queued';
+        function estimatedTotal() {
+            if (!isGenerating()) return gen.duration;
+            return gen.progress > 0.02 ? Math.max(gen.duration, gen.duration / gen.progress) : Math.max(gen.duration * 4, 1);
+        }
+
+        // ---------- generation ----------
+        function setGenUI() {
+            const btn = document.getElementById('genBtn');
+            const running = isGenerating();
+            document.getElementById('genSpinner').classList.toggle('hidden', !running);
+            document.getElementById('genText').innerText = running
+                ? `Generating… ${Math.round(gen.progress * 100)}%` : 'Generate Master';
+            btn.disabled = false;
+            document.getElementById('genCancelBtn').classList.toggle('hidden', !running);
+            document.getElementById('genResumeBtn').classList.toggle('hidden', running || !gen.resumable);
+            document.getElementById('genProgress').classList.toggle('hidden', !running);
+            document.getElementById('genProgressFill').style.width = `${gen.progress * 100}%`;
+
+            const ready = gen.downloadReady && gen.job;
+            ['dlMp3', 'dlWav'].forEach(id => {
+                const a = document.getElementById(id);
+                a.classList.toggle('disabled', !ready);
+                a.setAttribute('aria-disabled', String(!ready));
+                if (ready) a.href = `/tts/jobs/${gen.job}/download?format=${id === 'dlMp3' ? 'mp3' : 'wav'}`;
+                else a.removeAttribute('href');
+            });
+            const hint = document.getElementById('dlHint');
+            if (!gen.job) hint.innerText = 'Download is available once generation finishes.';
+            else if (running) hint.innerText = 'Download unlocks when generation finishes — you can already listen.';
+            else if (gen.state === 'cancelled') hint.innerText = ready ? `Partial audio (${formatClock(gen.duration)}) — generation was cancelled.` : 'Generation cancelled before any audio was ready.';
+            else if (gen.state === 'interrupted') hint.innerText = `Engine restarted mid-generation — ${formatClock(gen.duration)} saved. Download it, or press Resume to finish the rest.`;
+            else if (gen.state === 'error') hint.innerText = ready ? 'Generation failed partway; the finished part is downloadable.' : 'Generation failed.';
+            else hint.innerText = `${formatClock(gen.duration)} of audio ready to download.`;
+            document.getElementById('playBtn').disabled = gen.chunks.length === 0;
+            document.getElementById('stopBtn').disabled = gen.chunks.length === 0;
+        }
+
+        async function pollJob(session) {
+            if (session !== gen.session || !gen.job) return;
+            try {
+                const res = await fetch(`/tts/jobs/${gen.job}?since=${gen.chunks.length}`);
+                if (!res.ok) throw new Error('status ' + res.status);
+                const st = await res.json();
+                if (session !== gen.session) return;
+                for (const c of st.chunks) {
+                    if (c.index !== gen.chunks.length) continue;
+                    gen.starts.push(gen.duration);
+                    gen.chunks.push(c);
+                    gen.duration += c.duration;
+                }
+                const wasFirst = gen.chunks.length > 0 && st.chunks.length && st.chunks[0].index === 0;
+                gen.state = st.state;
+                gen.progress = st.state === 'done' ? 1 : st.progress;
+                gen.downloadReady = st.download_ready;
+                gen.resumable = !!st.resumable;
+                if (wasFirst) setStreamStatus('First part ready — press ▶ to listen while the rest generates.');
+                if (st.state === 'done') { setStreamStatus(`Generated ${formatClock(gen.duration)} of audio.`); showToast('Audio generated', 'success'); }
+                if (st.state === 'error') { setStreamStatus(`Generation failed: ${st.error}`); showToast('Generation failed', 'error'); }
+                setGenUI();
+                if (isGenerating()) {
+                    gen.poll = setTimeout(() => pollJob(session), 700);
+                }
+            } catch (err) {
+                gen.poll = setTimeout(() => pollJob(session), 2000);
+            }
+        }
+
         async function generateAudio() {
             await stopSTTBeforeGenerate();
             const text = document.getElementById('textInput').value.trim();
             if (!text) return;
-            const btn = document.getElementById('genBtn');
-            const spinner = document.getElementById('genSpinner');
-            const tokensOutput = document.getElementById('tokensOutput');
-            btn.disabled = true; spinner.classList.remove('hidden');
-            tokensOutput.innerText = 'Generating neural tokens...';
+            playerStop();
+            player.cache.clear();
+            if (gen.poll) clearTimeout(gen.poll);
+            const session = ++gen.session;
+            Object.assign(gen, {job: null, chunks: [], starts: [], duration: 0, state: 'queued', progress: 0, downloadReady: false, resumable: false});
+            document.getElementById('streamNow').innerText = '';
+            setStreamStatus('Starting generation…');
+            setGenUI();
             try {
-                const payload = {text, voice: selectedVoiceId, speed: 1.0, translate: true};
-                const [audioRes, tokenRes] = await Promise.all([
-                    fetch('/synthesize', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify(payload)
-                    }),
-                    fetch('/tokenize', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({text, voice: selectedVoiceId, translate: true})
-                    })
-                ]);
-
-                if (!audioRes.ok) throw new Error("Synthesis failed");
-
-                const blob = await audioRes.blob();
-                document.getElementById('genAudio').src = URL.createObjectURL(blob);
-                document.getElementById('genAudio').play();
-
-                if (tokenRes.ok) {
-                    const tokenData = await tokenRes.json();
-                    tokensOutput.innerText = tokenData.phonemes || 'No neural tokens available.';
-                } else {
-                    tokensOutput.innerText = 'Token generation failed.';
-                }
-
-                showToast("Neural master generated", "success");
+                const res = await fetch('/tts/jobs', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({text, voice: selectedVoiceId, speed: getStreamSpeed(), translate: true})
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Generation failed');
+                if (session !== gen.session) return;
+                gen.job = data.id; gen.state = data.state;
+                setStreamStatus('Generating… the first part will be ready in a few seconds.');
+                pollJob(session);
             } catch (err) {
-                tokensOutput.innerText = 'Token generation failed.';
-                showToast("Generation failed", "error");
+                gen.state = 'error'; setGenUI();
+                setStreamStatus(err.message); showToast(err.message, 'error');
             }
-            finally { btn.disabled = false; spinner.classList.add('hidden'); }
+
+            const tokensOutput = document.getElementById('tokensOutput');
+            tokensOutput.innerText = 'Generating neural tokens...';
+            fetch('/tokenize', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({text: text.slice(0, 2000), voice: selectedVoiceId, translate: true})
+            }).then(r => r.ok ? r.json() : null).then(tokenData => {
+                if (session !== gen.session) return;
+                tokensOutput.innerText = tokenData && tokenData.phonemes
+                    ? tokenData.phonemes + (text.length > 2000 ? '\n\n… (preview of first 2,000 characters)' : '')
+                    : 'Token generation failed.';
+            }).catch(() => { tokensOutput.innerText = 'Token generation failed.'; });
         }
+
+        // Restore the last generation after a page reload or engine restart.
+        async function restoreLastJob() {
+            try {
+                const res = await fetch('/tts/jobs/latest');
+                if (!res.ok || gen.job) return;
+                const st = await res.json();
+                const session = ++gen.session;
+                Object.assign(gen, {job: st.id, chunks: [], starts: [], duration: 0, state: st.state,
+                                    progress: st.state === 'done' ? 1 : st.progress,
+                                    downloadReady: st.download_ready, resumable: !!st.resumable});
+                for (const c of st.chunks) { gen.starts.push(gen.duration); gen.chunks.push(c); gen.duration += c.duration; }
+                setGenUI();
+                if (isGenerating()) { setStreamStatus('Generation in progress…'); pollJob(session); }
+                else if (st.state === 'interrupted') setStreamStatus(`Previous generation was cut off by an engine restart — ${formatClock(gen.duration)} saved.`);
+                else setStreamStatus(`Last generation: ${formatClock(gen.duration)} of audio.`);
+                if (!st.download_ready && !isGenerating()) setTimeout(restoreLastJobRefresh, 3000);
+            } catch (e) {}
+        }
+        async function restoreLastJobRefresh() {
+            // the full file is rebuilt in the background after a restart
+            if (!gen.job || gen.downloadReady) return;
+            try {
+                const st = await (await fetch(`/tts/jobs/${gen.job}?since=${gen.chunks.length}`)).json();
+                gen.downloadReady = st.download_ready; setGenUI();
+                if (!st.download_ready) setTimeout(restoreLastJobRefresh, 3000);
+            } catch (e) {}
+        }
+
+        async function resumeGeneration() {
+            if (!gen.job || isGenerating()) return;
+            try {
+                const res = await fetch(`/tts/jobs/${gen.job}/resume`, {method: 'POST'});
+                const st = await res.json();
+                if (!res.ok) throw new Error(st.detail || 'Resume failed');
+                gen.state = st.state; gen.downloadReady = false; gen.resumable = false;
+                if (gen.poll) clearTimeout(gen.poll);
+                setStreamStatus('Resuming generation from where the audio stops…');
+                setGenUI();
+                pollJob(gen.session);
+            } catch (err) { showToast(err.message, 'error'); }
+        }
+
+        async function cancelGeneration() {
+            if (!gen.job || !isGenerating()) return;
+            await fetch(`/tts/jobs/${gen.job}`, {method: 'DELETE'});
+            setStreamStatus('Cancelling — audio generated so far is kept.');
+        }
+
+        // ---------- player ----------
+        function ensureCtx() {
+            if (!player.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                player.ctx = new AudioCtx({sampleRate: 24000});
+                setInterval(playerTick, 200);
+            }
+            if (player.ctx.state === 'suspended') player.ctx.resume();
+            return player.ctx;
+        }
+
+        async function getChunkBuffer(i, jobId) {
+            const key = `${jobId}:${i}`;
+            if (player.cache.has(key)) return player.cache.get(key);
+            const p = fetch(`/tts/jobs/${jobId}/chunks/${i}`)
+                .then(r => { if (!r.ok) throw new Error('chunk ' + i); return r.arrayBuffer(); })
+                .then(ab => player.ctx.decodeAudioData(ab));
+            player.cache.set(key, p);
+            p.catch(() => player.cache.delete(key));
+            while (player.cache.size > 8) player.cache.delete(player.cache.keys().next().value);
+            return p;
+        }
+
+        function chunkAt(t) {
+            for (let i = gen.chunks.length - 1; i >= 0; i--) if (t >= gen.starts[i]) return i;
+            return 0;
+        }
+
+        function stopSources() {
+            player.epoch++;
+            player.sources.forEach(s => { try { s.onended = null; s.stop(); } catch (e) {} });
+            player.sources = []; player.segments = [];
+        }
+
+        function currentPos() {
+            if (!player.playing || !player.ctx) return player.pos;
+            const now = player.ctx.currentTime;
+            const segs = player.segments;
+            if (!segs.length) return player.pos;
+            for (const sg of segs) {
+                if (now >= sg.ctxStart && now < sg.ctxStart + sg.dur) return gen.starts[sg.idx] + sg.offset + (now - sg.ctxStart);
+            }
+            const last = segs[segs.length - 1];
+            if (now >= last.ctxStart + last.dur) return gen.starts[last.idx] + last.offset + last.dur;
+            return gen.starts[segs[0].idx] + segs[0].offset;
+        }
+
+        async function pump() {
+            if (player.pumping || !player.playing) return;
+            player.pumping = true;
+            const epoch = player.epoch, jobId = gen.job, ctx = player.ctx;
+            try {
+                while (player.playing && epoch === player.epoch && player.nextIdx < gen.chunks.length
+                       && player.scheduledEnd - ctx.currentTime < 25) {
+                    const idx = player.nextIdx, offset = player.nextOffset;
+                    const buf = await getChunkBuffer(idx, jobId);
+                    if (epoch !== player.epoch || !player.playing) return;
+                    const src = ctx.createBufferSource();
+                    src.buffer = buf; src.connect(ctx.destination);
+                    const when = Math.max(player.scheduledEnd, ctx.currentTime + 0.05);
+                    const dur = Math.max(0, buf.duration - offset);
+                    src.start(when, offset);
+                    player.sources.push(src);
+                    src.onended = () => { player.sources = player.sources.filter(x => x !== src); };
+                    player.segments.push({idx, ctxStart: when, offset, dur});
+                    if (player.segments.length > 12) player.segments.shift();
+                    player.scheduledEnd = when + dur;
+                    player.nextIdx = idx + 1; player.nextOffset = 0;
+                }
+            } catch (err) {
+                console.error('playback fetch failed', err);
+            } finally {
+                player.pumping = false;
+            }
+        }
+
+        function startFrom(t) {
+            ensureCtx();
+            stopSources();
+            t = Math.min(Math.max(0, t), Math.max(0, gen.duration - 0.05));
+            const i = chunkAt(t);
+            player.pos = t;
+            player.nextIdx = i; player.nextOffset = Math.max(0, t - gen.starts[i]);
+            player.scheduledEnd = player.ctx.currentTime + 0.05;
+            player.playing = true;
+            pump();
+            setPlayIcon();
+        }
+
+        function setPlayIcon() {
+            document.getElementById('playIcon').classList.toggle('hidden', player.playing);
+            document.getElementById('pauseIcon').classList.toggle('hidden', !player.playing);
+            document.getElementById('playBtn').setAttribute('aria-label', player.playing ? 'Pause' : 'Play');
+        }
+
+        function togglePlay() {
+            if (!gen.chunks.length) return;
+            if (player.playing) {
+                player.pos = currentPos();
+                player.playing = false;
+                stopSources();
+                setStreamStatus(isGenerating() ? `Paused · still generating ${Math.round(gen.progress * 100)}%` : 'Paused');
+            } else {
+                const atEnd = !isGenerating() && player.pos >= gen.duration - 0.1;
+                startFrom(atEnd ? 0 : player.pos);
+            }
+            setPlayIcon();
+        }
+
+        function playerStop() {
+            if (player.playing || player.pos > 0) setStreamStatus(isGenerating() ? `Stopped · still generating ${Math.round(gen.progress * 100)}%` : 'Stopped');
+            player.playing = false;
+            stopSources();
+            player.pos = 0;
+            setPlayIcon();
+            renderPlayer();
+        }
+
+        function seekFromBar(e) {
+            if (!gen.chunks.length) return;
+            const rect = document.getElementById('seekBar').getBoundingClientRect();
+            const t = Math.min(gen.duration, ((e.clientX - rect.left) / rect.width) * estimatedTotal());
+            if (player.playing) startFrom(t); else { player.pos = t; renderPlayer(); }
+        }
+
+        function renderPlayer() {
+            const pos = currentPos();
+            const total = estimatedTotal() || 1;
+            document.getElementById('streamPlayed').style.width = `${Math.min(100, pos / total * 100)}%`;
+            document.getElementById('streamBuffered').style.width = `${Math.min(100, gen.duration / total * 100)}%`;
+            document.getElementById('streamTime').innerText =
+                `${formatClock(pos)} / ${formatClock(gen.duration)}${isGenerating() ? '+' : ''}`;
+            if (gen.chunks.length) {
+                const c = gen.chunks[chunkAt(pos)];
+                if (c) document.getElementById('streamNow').innerText = c.text;
+            }
+            return pos;
+        }
+
+        function playerTick() {
+            const pos = renderPlayer();
+            if (!player.playing) return;
+            pump();
+            const ctx = player.ctx;
+            const drained = player.nextIdx >= gen.chunks.length && ctx.currentTime >= player.scheduledEnd - 0.02;
+            if (!drained) {
+                setStreamStatus(isGenerating() ? `Playing · generating ${Math.round(gen.progress * 100)}%` : 'Playing');
+                return;
+            }
+            if (isGenerating()) {
+                setStreamStatus('Waiting for the next part to generate…');
+            } else {
+                // reached the end: reset like a normal player
+                player.playing = false; stopSources(); player.pos = 0; setPlayIcon();
+                setStreamStatus(`Finished — ${formatClock(gen.duration)} of audio.`);
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code !== 'Space' || !gen.chunks.length) return;
+            const tag = (document.activeElement && document.activeElement.tagName) || '';
+            if (['TEXTAREA', 'INPUT', 'SELECT', 'BUTTON'].includes(tag)) return;
+            e.preventDefault(); togglePlay();
+        });
 
         // --- BOOK READER LOGIC ---
         let readerDoc = null;
@@ -2556,6 +3011,7 @@
             console.log("Studio Initialization Started");
             bindReaderTextPanel();
             bindReaderPdfGestures();
+            restoreLastJob();
             // Load voices in background, don't block the UI
             loadVoices().then(() => {
                 console.log("Neural Voices Loaded");

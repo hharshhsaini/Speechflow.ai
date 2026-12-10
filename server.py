@@ -4,15 +4,19 @@ import json
 import base64
 import asyncio
 import tempfile
+import threading
+import time
 import re
 import fitz # PyMuPDF
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException, UploadFile, File
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException, UploadFile, File, Form
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, FileResponse, StreamingResponse, Response
 from pydantic import BaseModel
 from typing import Optional, List
 from agent.tts import synthesize, tokenize_for_voice, get_all_voices, validate_voice, get_pipeline, resolve_voice_path, VOICE_REGISTRY
 from agent.stt import transcribe
+from agent import longform
+from agent import jobs as tts_jobs
 
 app = FastAPI(title="SpeechFlow AI Agent")
 
@@ -118,6 +122,27 @@ async def prewarm_pdf_page_images(page_numbers: list[int], session_version: int)
 def get_reader_prewarm_pages(page_num: int):
     return [page_num, page_num + 1, page_num + 2, page_num - 1]
 
+def _warm_up_personas():
+    """Load Kokoro, the cloning converter and persona embeddings in the background,
+    so the first Osho request doesn't pay ~5s of model loading. Health checks are
+    unaffected because this runs off the event loop."""
+    try:
+        for voice in longform.PERSONAS:
+            try:
+                longform.resolve_voice(voice)
+                longform.resolve_clone(voice)
+            except Exception as e:
+                print(f"Warm-up skipped {voice}: {e}")
+        print("Persona voices warmed up.")
+    except Exception as e:
+        print(f"Persona warm-up skipped: {e}")
+
+@app.on_event("startup")
+async def warm_up():
+    if os.getenv("WARMUP_PERSONAS", "1") == "1":
+        import threading
+        threading.Thread(target=_warm_up_personas, daemon=True).start()
+
 @app.get("/")
 async def get_index():
     return FileResponse("static/index.html")
@@ -132,7 +157,7 @@ async def healthcheck():
 
 @app.get("/voices")
 async def api_voices():
-    registry = get_all_voices()
+    registry = {**longform.persona_registry_entries(), **get_all_voices()}
     grouped = {}
     for vid, info in registry.items():
         lang = info['lang']
@@ -153,6 +178,62 @@ async def refine_transcript(request: Request):
     if refined and not refined.endswith(('.', '?', '!')):
         refined += '.'
     return {"refined": refined, "changed": refined != text}
+
+# --- VOICE CLONING ---
+
+CLONE_MAX_UPLOAD_BYTES = 30 * 1024 * 1024
+
+@app.post("/voices/clone")
+async def clone_voice(
+    file: UploadFile = File(...),
+    name: str = Form(...),
+    gender: str = Form("auto"),
+    langs: str = Form("hi,en"),
+    accent: str = Form("indian"),
+    style: str = Form("natural"),
+):
+    """Enroll an uploaded recording; it then appears in /voices as voice cards."""
+    from agent.voice_clone import enroll as vc_enroll
+    data = await file.read()
+    if len(data) > CLONE_MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Recording too large (max 30 MB)")
+    if gender not in ("auto", "male", "female"):
+        raise HTTPException(status_code=400, detail="gender must be auto, male or female")
+    suffix = os.path.splitext(file.filename or "")[1][:8] or ".audio"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        tmp.write(data)
+        tmp_path = tmp.name
+    try:
+        meta = await asyncio.to_thread(
+            vc_enroll.enroll, tmp_path, name, name, gender, langs.split(","), accent, style
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Cloning failed: {e}")
+    finally:
+        os.unlink(tmp_path)
+    voice_ids = [pid for pid in longform.persona_registry_entries() if pid.startswith(f"clone_{meta['name']}_")]
+    return {"voice": meta, "voice_ids": voice_ids}
+
+@app.delete("/voices/clone/{name}")
+async def delete_cloned_voice(name: str):
+    from agent import voice_clone as vc
+    from agent.voice_clone.enroll import meta_path, slugify
+    slug = slugify(name)
+    if slug in {p.clone_ref for p in longform.PERSONAS.values()}:
+        raise HTTPException(status_code=400, detail="Built-in persona references can't be deleted here")
+    removed = 0
+    for path in [vc.ref_path(slug), meta_path(slug)]:
+        if os.path.exists(path):
+            os.remove(path)
+            removed += 1
+    for f in os.listdir(vc.REFS_DIR) if os.path.isdir(vc.REFS_DIR) else []:
+        if f.startswith((f"_src_clone_{slug}_hi_", f"_src_clone_{slug}_en_")):
+            os.remove(os.path.join(vc.REFS_DIR, f))
+    if not removed:
+        raise HTTPException(status_code=404, detail="Voice not found")
+    return {"deleted": slug}
 
 # --- PDF BOOK READER ENDPOINTS ---
 
@@ -394,6 +475,190 @@ async def websocket_stream(websocket: WebSocket):
     except WebSocketDisconnect:
         pass
 
+# --- LONG-FORM STREAMING (up to 1 lakh+ characters) ---
+#
+# Protocol (JSON over one websocket):
+#   client -> {"type": "start", "text", "voice", "translate"}
+#   server -> {"type": "meta", "total_chars"}
+#   server -> {"type": "chunk", "index", "audio" (b64 wav), "duration", "text",
+#              "char_start", "char_end", "total_chars"}   (repeated)
+#   client -> {"type": "played", "index"}   after a chunk finishes playing
+#   client -> {"type": "stop"}
+#   server -> {"type": "done", "chunks"} | {"type": "error", "msg"}
+#
+# The server stays at most LONGFORM_LOOKAHEAD chunks ahead of playback, so a
+# 1 lakh character text never piles up hundreds of MB of audio in memory.
+# --- GENERATION JOBS (Generate -> listen / download, independent of playback) ---
+
+class TTSJobRequest(BaseModel):
+    text: str
+    voice: str
+    speed: Optional[float] = 1.0
+    translate: Optional[bool] = True
+
+def _job_or_404(job_id: str):
+    job = tts_jobs.get_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return job
+
+@app.post("/tts/jobs")
+async def create_tts_job(req: TTSJobRequest):
+    try:
+        job = await asyncio.to_thread(
+            tts_jobs.start_job, req.text, req.voice, req.speed or 1.0, bool(req.translate)
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return job.status()
+
+@app.get("/tts/jobs/latest")
+async def get_latest_tts_job():
+    """The most recent generation (also after an engine restart), so the page can restore it."""
+    job = tts_jobs.latest_job()
+    if job is None:
+        raise HTTPException(status_code=404, detail="No generations yet")
+    status = job.status()
+    status["chunks_total"] = len(status["chunks"])
+    return status
+
+@app.post("/tts/jobs/{job_id}/resume")
+async def resume_tts_job(job_id: str):
+    _job_or_404(job_id)
+    try:
+        return tts_jobs.resume_job(job_id).status()
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+
+@app.get("/tts/jobs/{job_id}")
+async def get_tts_job(job_id: str, since: int = 0):
+    status = _job_or_404(job_id).status()
+    status["chunks"] = status["chunks"][max(0, since):]  # only new chunks while polling
+    status["chunks_total"] = len(_job_or_404(job_id).chunks)
+    return status
+
+@app.delete("/tts/jobs/{job_id}")
+async def cancel_tts_job(job_id: str):
+    _job_or_404(job_id)
+    return tts_jobs.cancel_job(job_id).status()
+
+@app.get("/tts/jobs/{job_id}/chunks/{index}")
+async def get_tts_job_chunk(job_id: str, index: int):
+    job = _job_or_404(job_id)
+    if index < 0 or index >= len(job.chunks):
+        raise HTTPException(status_code=404, detail="Chunk not ready")
+    return FileResponse(job.chunk_path(index), media_type="audio/wav",
+                        headers={"Cache-Control": "private, max-age=3600"})
+
+@app.get("/tts/jobs/{job_id}/download")
+async def download_tts_job(job_id: str, format: str = "mp3"):
+    job = _job_or_404(job_id)
+    if not job.full_ready:
+        raise HTTPException(status_code=409, detail="Audio is still generating")
+    stamp = time.strftime("%Y%m%d-%H%M", time.localtime(job.created))
+    name = f"speechflow-{job.voice}-{stamp}"
+    if format == "wav":
+        return FileResponse(job.full_wav, media_type="audio/wav", filename=f"{name}.wav")
+    if format != "mp3":
+        raise HTTPException(status_code=400, detail="format must be mp3 or wav")
+    try:
+        path = await asyncio.to_thread(tts_jobs.mp3_path, job)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"MP3 encoding failed: {e}")
+    return FileResponse(path, media_type="audio/mpeg", filename=f"{name}.mp3")
+
+
+LONGFORM_MAX_CHARS = 150_000
+LONGFORM_LOOKAHEAD = 4
+
+@app.websocket("/ws/longform")
+async def websocket_longform(websocket: WebSocket):
+    await websocket.accept()
+    state = {"played": -1, "task": None, "cancel": None}
+    progress = asyncio.Condition()
+
+    async def produce(text: str, voice: str, translate: bool, cancel, speed: float = 1.0):
+        try:
+            pipeline, voice_arg, prosody, _ = await asyncio.to_thread(longform.resolve_voice, voice)
+            clone = await asyncio.to_thread(longform.resolve_clone, voice)
+            prosody = longform.scale_prosody(prosody, speed)
+            await websocket.send_json({"type": "meta", "total_chars": len(text)})
+            chunk_iter = longform.iter_chunks(text, voice, translate, prosody)
+            sentinel = object()
+            count = 0
+            while True:
+                chunk = await asyncio.to_thread(next, chunk_iter, sentinel)
+                if chunk is sentinel:
+                    break
+                async with progress:
+                    await progress.wait_for(lambda: chunk.index - state["played"] <= LONGFORM_LOOKAHEAD)
+                audio = await asyncio.to_thread(longform.render_chunk, chunk, pipeline, voice_arg, prosody, clone, cancel)
+                if not audio.size:
+                    continue
+                wav = await asyncio.to_thread(longform.to_wav_bytes, audio)
+                await websocket.send_json({
+                    "type": "chunk",
+                    "index": chunk.index,
+                    "audio": base64.b64encode(wav).decode("ascii"),
+                    "duration": len(audio) / longform.SAMPLE_RATE,
+                    "text": chunk.text,
+                    "char_start": chunk.char_start,
+                    "char_end": chunk.char_end,
+                    "total_chars": len(text),
+                })
+                count += 1
+            await websocket.send_json({"type": "done", "chunks": count})
+        except (asyncio.CancelledError, longform.RenderCancelled):
+            return
+        except Exception as e:
+            print(f"Longform error: {e}")
+            try:
+                await websocket.send_json({"type": "error", "msg": str(e)})
+            except Exception:
+                pass
+
+    async def cancel_task():
+        if state["cancel"] is not None:
+            state["cancel"].set()  # stop the render thread between phrases
+        task = state["task"]
+        if task and not task.done():
+            task.cancel()
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):
+                pass
+        state["task"] = None
+
+    try:
+        while True:
+            data = json.loads(await websocket.receive_text())
+            kind = data.get("type")
+            if kind == "start":
+                await cancel_task()
+                text = (data.get("text") or "").strip()
+                if not text:
+                    await websocket.send_json({"type": "error", "msg": "Empty text"})
+                    continue
+                if len(text) > LONGFORM_MAX_CHARS:
+                    await websocket.send_json({"type": "error", "msg": f"Text exceeds {LONGFORM_MAX_CHARS} characters"})
+                    continue
+                state["played"] = -1
+                state["cancel"] = threading.Event()
+                state["task"] = asyncio.create_task(produce(
+                    text, data.get("voice", "af_heart"), bool(data.get("translate", True)), state["cancel"],
+                    float(data.get("speed") or 1.0),
+                ))
+            elif kind == "played":
+                async with progress:
+                    state["played"] = max(state["played"], int(data.get("index", -1)))
+                    progress.notify_all()
+            elif kind == "stop":
+                await cancel_task()
+    except WebSocketDisconnect:
+        pass
+    finally:
+        await cancel_task()
+
 @app.websocket("/ws/stt")
 async def websocket_stt(websocket: WebSocket):
     await websocket.accept()
@@ -448,8 +713,21 @@ async def websocket_stt(websocket: WebSocket):
     except WebSocketDisconnect:
         pass
 
+def synthesize_persona(text: str, voice: str, translate: bool) -> bytes:
+    pipeline, voice_arg, prosody, _ = longform.resolve_voice(voice)
+    clone = longform.resolve_clone(voice)
+    parts = [longform.render_chunk(c, pipeline, voice_arg, prosody, clone)
+             for c in longform.iter_chunks(text, voice, translate)]
+    parts = [p for p in parts if p.size]
+    return longform.to_wav_bytes(longform.np.concatenate(parts)) if parts else b""
+
 @app.post("/synthesize")
 async def api_synthesize(req: SynthesisRequest):
+    if longform.is_persona(req.voice):
+        audio_bytes = await asyncio.to_thread(synthesize_persona, req.text, req.voice, bool(req.translate))
+        if not audio_bytes:
+            raise HTTPException(status_code=500, detail="Synthesis failed")
+        return Response(content=audio_bytes, media_type="audio/wav")
     audio_bytes = synthesize(req.text, voice=req.voice, speed=req.speed, translate=req.translate)
     if not audio_bytes:
         raise HTTPException(status_code=500, detail="Synthesis failed")
@@ -457,7 +735,8 @@ async def api_synthesize(req: SynthesisRequest):
 
 @app.post("/tokenize")
 async def api_tokenize(req: TokenizeRequest):
-    token_data = await asyncio.to_thread(tokenize_for_voice, req.text, req.voice, req.translate)
+    voice = longform.translation_voice(req.voice)
+    token_data = await asyncio.to_thread(tokenize_for_voice, req.text[:5000], voice, req.translate)
     if not token_data.get("phonemes"):
         raise HTTPException(status_code=500, detail="Tokenization failed")
     return token_data
@@ -466,7 +745,13 @@ async def api_tokenize(req: TokenizeRequest):
 async def test_voice_endpoint(voice_id: str):
     import time
     start = time.time()
-    works = validate_voice(voice_id)
+    if longform.is_persona(voice_id):
+        try:
+            works = len(await asyncio.to_thread(synthesize_persona, "Be silent.", voice_id, False)) > 0
+        except Exception:
+            works = False
+    else:
+        works = validate_voice(voice_id)
     elapsed = (time.time() - start) * 1000 # ms
     if elapsed < 300:
         await asyncio.sleep((300 - elapsed) / 1000)

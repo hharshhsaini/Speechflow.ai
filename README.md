@@ -27,6 +27,19 @@ A diagnostic suite for auditing the health of your neural library.
 - **Mass Audit**: Automatically benchmark latency and quality across all 54 voices.
 - **Neural Health Checks**: Verify synthesis integrity in real-time.
 
+### 🧘 Persona Voices & Long-form Streaming
+- **Osho (Hindi / English)**: soft, unhurried discourse delivery with contemplative pauses (`agent/longform.py`).
+- **Voice cloning (optional)**: Kokoro speaks, then OpenVoice V2's tone-color converter matches the timbre of an enrolled reference. Enroll once:
+  ```bash
+  python -m agent.voice_clone.enroll path/to/reference.mp3 --name osho
+  ```
+  Or use **+ Clone voice** in the Studio: upload 20s–2min of clear speech and it appears as Hindi + English voice cards (✕ on a card deletes it).
+  ```bash
+  # extra options: --display-name "Meri Awaaz" --gender auto|male|female --style natural|discourse --accent indian|american
+  ```
+  This stores only a speaker embedding in `local_models/voice_refs/` (gitignored). Without it, personas fall back to the plain blended voice.
+- **1 lakh+ characters**: `/ws/longform` streams audio chunk by chunk; playback starts in ~3s while later parts keep generating.
+
 ---
 
 ## 🛠️ Tech Stack
